@@ -17,7 +17,10 @@ class ModelWrapper:
     with gzip.open(self.model_path, 'rb') as zipped_model:
       device = torch.device(self.device)
       print(f"Running inference on device: {device}")
-      return torch.load(zipped_model, map_location=device)
+      # torch 2.6+ defaults weights_only=True which blocks loading this
+      # legacy checkpoint containing the full model class. The checkpoint is
+      # bundled with the package, so it is safe to allow full pickle loading.
+      return torch.load(zipped_model, map_location=device, weights_only=False)
 
 '''
 # save model as gzip

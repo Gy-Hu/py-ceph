@@ -20,7 +20,14 @@ class CephImage:
   def process(self, model, config):
     new_h, new_w = config.image_scale
 
-    image = transform.resize(self.image, (new_h, new_w), mode='constant')
+    # Ensure the image is 3-channel before feeding the model.
+    image = self.image
+    if image.ndim == 2:  # grayscale -> RGB
+      image = np.stack([image]*3, axis=-1)
+    elif image.ndim == 3 and image.shape[2] == 4:  # RGBA -> RGB
+      image = image[:, :, :3]
+
+    image = transform.resize(image, (new_h, new_w), mode='constant')
     torched_image = image.transpose((2, 0, 1))
     torched_image = torch.from_numpy(torched_image).float()
     if config.use_gpu: torched_image = torched_image.to(config.use_gpu)
@@ -133,4 +140,3 @@ class CephImageBatch:
     for ceph_img in self.batch: ceph_img.process(model, config)
     if len(self.batch) == 1: return [self.batch[0].to_dict()]
     return map(lambda x: x.to_dict(), self.batch)
-
